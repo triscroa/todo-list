@@ -1,3 +1,25 @@
 <resources>
     <string name="app_name">todo-list</string>
+    <!-- home screen widget -->
+    <string name="widget_name">To-Do List</string>
+    <string name="widget_description">See today\'s and this week\'s tasks and check them off from your home screen.</string>
+    <string name="widget_title_today">Today</string>
+    <string name="widget_title_week">This Week</string>
+    <string name="widget_subtitle_preview">3 tasks</string>
+    <string name="widget_show_week">Show week</string>
+    <string name="widget_show_today">Show today</string>
+    <string name="widget_add_task">Add task</string>
+    <string name="widget_mark_complete">Mark task complete</string>
+    <string name="widget_empty_today">Nothing due today. You\'re all caught up!</string>
+    <string name="widget_empty_week">Nothing due this week. You\'re all caught up!</string>
+    <string name="widget_due_format">Due: %1$s</string>
+    <string name="widget_overdue_format">Overdue: %1$s</string>
+    <string name="widget_no_due_date">No due date</string>
+    <string name="widget_sample_title">Sample task</string>
+    <string name="widget_sample_due">Due: Nov 25, 2026</string>
+    <string name="widget_sample_priority">High</string>
+    <plurals name="widget_task_count">
+        <item quantity="one">%d task</item>
+        <item quantity="other">%d tasks</item>
+    </plurals>
 </resources>

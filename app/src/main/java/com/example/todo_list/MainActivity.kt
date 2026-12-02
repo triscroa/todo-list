@@ -1,5 +1,6 @@
 package com.example.todo_list
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -44,10 +45,50 @@ class MainActivity : AppCompatActivity() {
 
         loadSampleData()
         refreshDisplayedTasks()
+        pushToWidget()
 
         fabAddTask.setOnClickListener {
             openAddTaskHook()
         }
+    }
+
+    //Home Screen widget stuff
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncCompletionFromWidget()
+    }
+
+    private fun handleWidgetIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.getBooleanExtra(TaskWidgetProvider.EXTRA_OPEN_ADD_TASK, false)) {
+            intent.removeExtra(TaskWidgetProvider.EXTRA_OPEN_ADD_TASK)
+            openAddTaskHook()
+        }
+    }
+
+    private fun pushToWidget() {
+        TaskStore.save(this, allTasks)
+        TaskWidgetProvider.refreshAll(this)
+    }
+
+    private fun syncCompletionFromWidget() {
+        val stored = TaskStore.load(this).associateBy { it.id }
+        var changed = false
+        allTasks.forEach { task ->
+            val widgetCopy = stored[task.id]
+            if (widgetCopy != null && widgetCopy.isCompleted != task.isCompleted) {
+                task.isCompleted = widgetCopy.isCompleted
+                changed = true
+            }
+        }
+        if (changed) refreshDisplayedTasks()
     }
 
     private fun setupRecyclerView() {
@@ -180,6 +221,7 @@ class MainActivity : AppCompatActivity() {
         allTasks.removeAll { it.id == newTask.id }
         allTasks.add(newTask)
         refreshDisplayedTasks()
+        pushToWidget()
         // TODO: Insert newTask into group database/repository
     }
 
@@ -192,11 +234,13 @@ class MainActivity : AppCompatActivity() {
             allTasks.add(updatedTask)
         }
         refreshDisplayedTasks()
+        pushToWidget()
         // TODO: Update updatedTask in group database/repository
     }
 
     // Called automatically on swipe-to-delete (and Undo re-adds it)
     fun onTaskDeleted(deletedTask: Task) {
+        pushToWidget()
         // TODO: Delete deletedTask from group database/repository
     }
 
@@ -208,6 +252,7 @@ class MainActivity : AppCompatActivity() {
         if (currentFilter != FilterMode.ALL) {
             refreshDisplayedTasks()
         }
+        pushToWidget()
         // TODO: Persist task.isCompleted to group database/repository
     }
 
