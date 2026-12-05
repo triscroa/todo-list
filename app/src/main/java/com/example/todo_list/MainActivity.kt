@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -14,6 +15,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,8 +25,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var taskAdapter: TaskAdapter
     private lateinit var rvTasks: RecyclerView
     private lateinit var tvEmptyState: TextView
+    private lateinit var repository: TaskRepository
 
-    // Master source list; displayed list is filtered/sorted dynamically from this
+    // keep master list in memory for instant filtering/sorting while room stores persistent state
     private val allTasks = mutableListOf<Task>()
     private var currentFilter = FilterMode.ALL
     private var currentSort = SortMode.DEFAULT
@@ -39,20 +42,48 @@ class MainActivity : AppCompatActivity() {
         val chipGroupFilter: ChipGroup = findViewById(R.id.chipGroupFilter)
         val btnSortTasks: MaterialButton = findViewById(R.id.btnSortTasks)
 
+        // guard database startup so initialization errors log cleanly instead of crashing
+        try {
+            val db = AppDatabase.getInstance(applicationContext)
+            repository = TaskRepository(db.taskDao())
+        } catch (e: Exception) {
+            TaskLog.e("MainActivity", "Failed to initialize Room database", e)
+            showErrorSnackbar("Storage unavailable. Check logs for details.")
+            return
+        }
+
         setupRecyclerView()
         setupSwipeToDelete()
         setupFiltersAndSorting(chipGroupFilter, btnSortTasks)
 
-        loadSampleData()
-        refreshDisplayedTasks()
-        pushToWidget()
-
         fabAddTask.setOnClickListener {
             openAddTaskHook()
         }
+
+        loadTasksFromDatabase()
+        handleWidgetIntent(intent)
     }
 
-    //Home Screen widget stuff
+    // load persisted tasks in background via lifecycleScope and push initial state to widget
+    private fun loadTasksFromDatabase() {
+        lifecycleScope.launch {
+            repository.loadTasks(seedIfEmpty = true)
+                .onSuccess { tasks ->
+                    allTasks.clear()
+                    allTasks.addAll(tasks)
+                    refreshDisplayedTasks()
+                    pushToWidget()
+                    TaskLog.d("UI.LoadTasks", "Loaded ${tasks.size} tasks from Room")
+                }
+                .onFailure { error ->
+                    TaskLog.e("UI.LoadTasks", "Failed to load tasks from Room", error)
+                    updateEmptyState(allTasks.isEmpty())
+                    showErrorSnackbar("Could not load tasks from database.")
+                }
+        }
+    }
+
+    // --- Home Screen Widget Integration ---
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -62,7 +93,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        syncCompletionFromWidget()
+        if (::repository.isInitialized) {
+            syncCompletionFromWidget()
+        }
     }
 
     private fun handleWidgetIntent(intent: Intent?) {
@@ -74,22 +107,47 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pushToWidget() {
-        TaskStore.save(this, allTasks)
-        TaskWidgetProvider.refreshAll(this)
+        try {
+            TaskStore.save(this, allTasks)
+            TaskWidgetProvider.refreshAll(this)
+            TaskLog.d("WidgetSync", "Pushed ${allTasks.size} tasks to widget store")
+        } catch (e: Exception) {
+            TaskLog.w("WidgetSync", "Failed to push tasks to widget", e)
+        }
     }
 
     private fun syncCompletionFromWidget() {
-        val stored = TaskStore.load(this).associateBy { it.id }
-        var changed = false
-        allTasks.forEach { task ->
-            val widgetCopy = stored[task.id]
-            if (widgetCopy != null && widgetCopy.isCompleted != task.isCompleted) {
-                task.isCompleted = widgetCopy.isCompleted
-                changed = true
+        try {
+            val stored = TaskStore.load(this).associateBy { it.id }
+            val updatedTasks = mutableListOf<Task>()
+            var changed = false
+
+            allTasks.forEach { task ->
+                val widgetCopy = stored[task.id]
+                if (widgetCopy != null && widgetCopy.isCompleted != task.isCompleted) {
+                    task.isCompleted = widgetCopy.isCompleted
+                    updatedTasks.add(task)
+                    changed = true
+                }
             }
+
+            if (changed) {
+                refreshDisplayedTasks()
+                lifecycleScope.launch {
+                    updatedTasks.forEach { modifiedTask ->
+                        repository.updateTask(modifiedTask)
+                            .onFailure { error ->
+                                TaskLog.e("WidgetSync", "Failed to persist widget toggle for id=${modifiedTask.id}", error)
+                            }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            TaskLog.w("WidgetSync", "Failed to sync completion state from widget", e)
         }
-        if (changed) refreshDisplayedTasks()
     }
+
+    // --- RecyclerView, Swipe-to-Delete, Filtering & Sorting ---
 
     private fun setupRecyclerView() {
         taskAdapter = TaskAdapter(
@@ -121,18 +179,17 @@ class MainActivity : AppCompatActivity() {
                 if (position == RecyclerView.NO_POSITION) return
 
                 val removedTask = taskAdapter.getTaskAt(position)
+                val backupTask = allTasks.find { it.id == removedTask.id } ?: removedTask
+
                 taskAdapter.removeTaskAt(position)
                 allTasks.removeAll { it.id == removedTask.id }
                 updateEmptyState(taskAdapter.itemCount == 0)
 
-                // Hook: notify database/repository teammate of deletion
-                onTaskDeleted(removedTask)
+                onTaskDeleted(removedTask, backupTask)
 
                 Snackbar.make(rvTasks, "Deleted \"${removedTask.title}\"", Snackbar.LENGTH_LONG)
                     .setAction("Undo") {
-                        allTasks.add(removedTask)
-                        onTaskCreated(removedTask)
-                        refreshDisplayedTasks()
+                        onTaskCreated(backupTask.copy(id = 0))
                     }
                     .show()
             }
@@ -207,41 +264,61 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadSampleData() {
-        allTasks.clear()
-        allTasks.add(Task(1, "Design Main UI", "Nov 22, 2026", "High", false))
-        allTasks.add(Task(2, "Connect Local Database", "Nov 24, 2026", "Medium", false))
-        allTasks.add(Task(3, "Test Swipe-to-Delete", "Nov 25, 2026", "Low", true))
+    private fun showErrorSnackbar(message: String) {
+        Snackbar.make(rvTasks, message, Snackbar.LENGTH_LONG).show()
     }
 
-    // --- Group CRUD Integration Hooks ---
+    // --- Group CRUD Integration Hooks (Room + Widget Sync) ---
 
-    // Call this when your teammate's Add Task screen/dialog returns a new Task
     fun onTaskCreated(newTask: Task) {
-        allTasks.removeAll { it.id == newTask.id }
-        allTasks.add(newTask)
-        refreshDisplayedTasks()
-        pushToWidget()
-        // TODO: Insert newTask into group database/repository
-    }
-
-    // Call this when your teammate's Edit Task screen/dialog returns an updated Task
-    fun onTaskUpdated(updatedTask: Task) {
-        val index = allTasks.indexOfFirst { it.id == updatedTask.id }
-        if (index != -1) {
-            allTasks[index] = updatedTask
-        } else {
-            allTasks.add(updatedTask)
+        lifecycleScope.launch {
+            repository.insertTask(newTask)
+                .onSuccess { savedTask ->
+                    allTasks.removeAll { it.id == savedTask.id && savedTask.id != 0 }
+                    allTasks.add(savedTask)
+                    refreshDisplayedTasks()
+                    pushToWidget()
+                }
+                .onFailure { error ->
+                    TaskLog.e("UI.CreateTask", "Failed to insert task '${newTask.title}'", error)
+                    showErrorSnackbar("Could not save \"${newTask.title}\".")
+                }
         }
-        refreshDisplayedTasks()
-        pushToWidget()
-        // TODO: Update updatedTask in group database/repository
     }
 
-    // Called automatically on swipe-to-delete (and Undo re-adds it)
-    fun onTaskDeleted(deletedTask: Task) {
-        pushToWidget()
-        // TODO: Delete deletedTask from group database/repository
+    fun onTaskUpdated(updatedTask: Task) {
+        lifecycleScope.launch {
+            repository.updateTask(updatedTask)
+                .onSuccess {
+                    val index = allTasks.indexOfFirst { it.id == updatedTask.id }
+                    if (index != -1) {
+                        allTasks[index] = updatedTask
+                    } else {
+                        allTasks.add(updatedTask)
+                    }
+                    refreshDisplayedTasks()
+                    pushToWidget()
+                }
+                .onFailure { error ->
+                    TaskLog.e("UI.UpdateTask", "Failed to update task id=${updatedTask.id}", error)
+                    showErrorSnackbar("Could not update \"${updatedTask.title}\".")
+                }
+        }
+    }
+
+    fun onTaskDeleted(deletedTask: Task, backupTask: Task = deletedTask) {
+        lifecycleScope.launch {
+            repository.deleteTask(deletedTask)
+                .onSuccess {
+                    pushToWidget()
+                }
+                .onFailure { error ->
+                    TaskLog.e("UI.DeleteTask", "Failed to delete task id=${deletedTask.id}", error)
+                    allTasks.add(backupTask)
+                    refreshDisplayedTasks()
+                    showErrorSnackbar("Could not delete \"${deletedTask.title}\".")
+                }
+        }
     }
 
     private fun onTaskCompletionToggled(task: Task) {
@@ -253,16 +330,23 @@ class MainActivity : AppCompatActivity() {
             refreshDisplayedTasks()
         }
         pushToWidget()
-        // TODO: Persist task.isCompleted to group database/repository
+
+        lifecycleScope.launch {
+            repository.updateTask(task)
+                .onFailure { error ->
+                    TaskLog.e("UI.ToggleTask", "Failed to update completion for id=${task.id}", error)
+                    showErrorSnackbar("Could not save completion change.")
+                }
+        }
     }
 
     private fun openAddTaskHook() {
-        // TODO: Launch Add Task Activity/DialogFragment and pass result to onTaskCreated(task)
+        // TODO: Launch Add Task screen/dialog and pass resulting Task to onTaskCreated(task)
         Toast.makeText(this, "Hook: Open Add Task UI", Toast.LENGTH_SHORT).show()
     }
 
     private fun openEditTaskHook(task: Task) {
-        // TODO: Launch Edit Task Activity/DialogFragment with task and pass result to onTaskUpdated(task)
+        // TODO: Launch Edit Task screen/dialog with task and pass updated Task to onTaskUpdated(task)
         Toast.makeText(this, "Hook: Edit \"${task.title}\"", Toast.LENGTH_SHORT).show()
     }
 }

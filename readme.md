@@ -46,10 +46,10 @@ The architecture leans heavily on lifecycle-aware components, efficient state ma
 
 | Team Member | Module Focus | Assigned Requirements & Responsibilities |
 | :--- | :--- | :--- |
-| **Tristan Roa** | **Main UI & List Display** | • Dynamic task list view & adapters<br>• CRUD operations UI integration<br>• Task completion toggles<br>• Task sorting and filtering capabilities |
+| **Tristan Roa** | **Main UI & List Display & Database & Architecture** | • Dynamic task list view & adapters<br>• CRUD operations UI integration<br>• Task completion toggles<br>• Task sorting and filtering capabilities • SQLite/Room database schema setup<br>• Background queries using lifecycle components<br>• Data persistence across restarts/reboots<br>• Exception handling & error diagnostic logging |
 | **Jake Hamilton** | **Task Creation & Editing** | • Task input dialogs & detail views<br>• Field validation & error toasts<br>• Save/Cancel edit handling<br>• Lifecycle management for unsaved edits |
 | **Tyler Tiffany** | **Home Screen Widget** | • Widget layout & RemoteViews adapter<br>• PendingIntents & Broadcast Receivers<br>• Real-time widget data synchronization<br>• Daily/Weekly task preview logic |
-| **Ibrahim Azam** | **Database & Architecture** | • SQLite/Room database schema setup<br>• Background queries using lifecycle components<br>• Data persistence across restarts/reboots<br>• Exception handling & error diagnostic logging |
+| **Ibrahim Azam** | **Design & Presentation** | • UI Design <br> • Powerpoint Presentation |
 
 ---
 
