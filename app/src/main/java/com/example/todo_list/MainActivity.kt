@@ -1,16 +1,23 @@
 package com.example.todo_list
 
+import android.animation.ObjectAnimator
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Bundle
 import android.view.View
+import android.view.animation.LinearInterpolator
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -29,6 +36,8 @@ class MainActivity : AppCompatActivity() {
 
     // keep master list in memory for instant filtering/sorting while room stores persistent state
     private val allTasks = mutableListOf<Task>()
+    private var lastTotal = -1
+    private var lastDone = -1
     private var currentFilter = FilterMode.ALL
     private var currentSort = SortMode.DEFAULT
 
@@ -51,6 +60,8 @@ class MainActivity : AppCompatActivity() {
             showErrorSnackbar("Storage unavailable. Check logs for details.")
             return
         }
+
+        spinOrbit()
 
         setupRecyclerView()
         setupSwipeToDelete()
@@ -174,6 +185,15 @@ class MainActivity : AppCompatActivity() {
                 target: RecyclerView.ViewHolder
             ): Boolean = false
 
+            // draw the orange Delete panel behind the card while swiping
+            override fun onChildDraw(
+                c: Canvas, recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder,
+                dX: Float, dY: Float, actionState: Int, isCurrentlyActive: Boolean
+            ) {
+                drawDeletePanel(c, viewHolder.itemView, dX)
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val position = viewHolder.bindingAdapterPosition
                 if (position == RecyclerView.NO_POSITION) return
@@ -184,6 +204,7 @@ class MainActivity : AppCompatActivity() {
                 taskAdapter.removeTaskAt(position)
                 allTasks.removeAll { it.id == removedTask.id }
                 updateEmptyState(taskAdapter.itemCount == 0)
+                updateReadout()
 
                 onTaskDeleted(removedTask, backupTask)
 
@@ -207,25 +228,85 @@ class MainActivity : AppCompatActivity() {
             refreshDisplayedTasks()
         }
 
-        btnSortTasks.setOnClickListener {
-            val options = arrayOf(
-                "Default Order",
-                "Priority (High to Low)",
-                "Due Date (A–Z)",
-                "Incomplete First"
-            )
-            AlertDialog.Builder(this)
-                .setTitle("Sort Tasks By")
-                .setItems(options) { _, which ->
-                    currentSort = when (which) {
-                        1 -> SortMode.PRIORITY_HIGH_FIRST
-                        2 -> SortMode.DUE_DATE_ASC
-                        3 -> SortMode.COMPLETION
-                        else -> SortMode.DEFAULT
-                    }
-                    refreshDisplayedTasks()
-                }
-                .show()
+        btnSortTasks.setOnClickListener { showSortSheet(btnSortTasks) }
+    }
+
+    // opens the Sort by menu from the bottom of the screen
+    private fun showSortSheet(btnSortTasks: MaterialButton) {
+        val sheet = BottomSheetDialog(this, R.style.SortSheetTheme)
+        val view = layoutInflater.inflate(R.layout.sheet_sort, null)
+
+        setupSortPad(view, R.id.pad0, R.id.padNum0, R.id.padLabel0, SortMode.DEFAULT, "Sort", sheet, btnSortTasks)
+        setupSortPad(view, R.id.pad1, R.id.padNum1, R.id.padLabel1, SortMode.PRIORITY_HIGH_FIRST, "Priority", sheet, btnSortTasks)
+        setupSortPad(view, R.id.pad2, R.id.padNum2, R.id.padLabel2, SortMode.DUE_DATE_ASC, "Due date", sheet, btnSortTasks)
+        setupSortPad(view, R.id.pad3, R.id.padNum3, R.id.padLabel3, SortMode.COMPLETION, "To-do first", sheet, btnSortTasks)
+
+        sheet.setContentView(view)
+        sheet.show()
+    }
+
+    // sets up one sort option: highlights it if it's picked, and handles the tap
+    private fun setupSortPad(
+        view: View, padId: Int, numId: Int, labelId: Int,
+        mode: SortMode, buttonText: String,
+        sheet: BottomSheetDialog, btnSortTasks: MaterialButton
+    ) {
+        val pad = view.findViewById<View>(padId)
+        val number = view.findViewById<TextView>(numId)
+        val label = view.findViewById<TextView>(labelId)
+
+        if (mode == currentSort) {
+            pad.setBackgroundResource(R.drawable.bg_pad_on)
+            number.setTextColor(getColor(R.color.signal_hot))
+            label.setTextColor(getColor(R.color.cream))
+        }
+
+        pad.setOnClickListener {
+            currentSort = mode
+            btnSortTasks.text = buttonText
+            if (mode == SortMode.DEFAULT) {
+                btnSortTasks.setBackgroundResource(R.drawable.bg_sort)
+                btnSortTasks.setTextColor(getColor(R.color.ink))
+            } else {
+                btnSortTasks.setBackgroundResource(R.drawable.bg_sort_on)
+                btnSortTasks.setTextColor(getColor(R.color.cream))
+            }
+            refreshDisplayedTasks()
+            sheet.dismiss()
+        }
+    }
+
+    // slowly spins the orbit picture on the counter card (one turn per minute)
+    private fun spinOrbit() {
+        val orbit = findViewById<ImageView>(R.id.ivOrbit)
+        val spin = ObjectAnimator.ofFloat(orbit, "rotation", 0f, 360f)
+        spin.duration = 60000
+        spin.repeatCount = ObjectAnimator.INFINITE
+        spin.interpolator = LinearInterpolator()
+        spin.start()
+    }
+
+    // draws an orange rounded box with the word Delete
+    private fun drawDeletePanel(c: Canvas, card: View, dX: Float) {
+        if (dX == 0f) return
+        val dp = resources.displayMetrics.density
+
+        val panelPaint = Paint()
+        panelPaint.color = getColor(R.color.signal)
+        panelPaint.isAntiAlias = true
+        val bottom = card.bottom - 10 * dp
+        c.drawRoundRect(card.left.toFloat(), card.top.toFloat(), card.right.toFloat(), bottom, 20 * dp, 20 * dp, panelPaint)
+
+        val textPaint = Paint()
+        textPaint.color = getColor(R.color.ink)
+        textPaint.isAntiAlias = true
+        textPaint.textSize = 17 * dp
+        val textY = (card.top + bottom) / 2 + 6 * dp
+        if (dX > 0) {
+            c.drawText("Delete", card.left + 24 * dp, textY, textPaint)
+        } else {
+            textPaint.textAlign = Paint.Align.RIGHT
+            c.drawText("Delete", card.right - 24 * dp, textY, textPaint)
         }
     }
 
@@ -244,7 +325,74 @@ class MainActivity : AppCompatActivity() {
         }
 
         taskAdapter.updateTasks(sorted)
+        if (allTasks.isEmpty()) {
+            tvEmptyState.text = "No tasks yet. Tap + to add one."
+        } else if (currentFilter == FilterMode.COMPLETED) {
+            tvEmptyState.text = "Nothing finished yet. Tick a task off and it lands here."
+        } else {
+            tvEmptyState.text = "All clear. Tap + to add a task."
+        }
         updateEmptyState(sorted.isEmpty())
+        updateReadout()
+    }
+
+    // updates the counter card: tasks left, done count and the progress bars
+    private fun updateReadout() {
+        val total = allTasks.size
+        val done = allTasks.count { it.isCompleted }
+        val left = total - done
+
+        val card = findViewById<View>(R.id.readout)
+        val tvCount = findViewById<TextView>(R.id.tvLeftCount)
+        val tvLeft = findViewById<TextView>(R.id.tvLeftLabel)
+        val tvDone = findViewById<TextView>(R.id.tvDoneLabel)
+
+        tvCount.text = left.toString().padStart(2, '0')
+        tvDone.text = "$done of $total done"
+
+        val allDone = total > 0 && left == 0
+        if (allDone) {
+            tvLeft.text = "All clear"
+            card.backgroundTintList = ColorStateList.valueOf(getColor(R.color.signal))
+            tvCount.setTextColor(getColor(R.color.ink))
+            tvLeft.setTextColor(getColor(R.color.ink))
+            tvDone.setTextColor(getColor(R.color.ink))
+        } else {
+            tvLeft.text = if (left == 1) "task to go" else "tasks to go"
+            card.backgroundTintList = null
+            tvCount.setTextColor(getColor(R.color.signal_hot))
+            tvLeft.setTextColor(getColor(R.color.cream))
+            tvDone.setTextColor(getColor(R.color.muted_light))
+        }
+
+        // only animate when one more task got ticked (not on app start or delete)
+        val justTicked = total == lastTotal && done == lastDone + 1
+        lastTotal = total
+        lastDone = done
+
+        val meter = findViewById<LinearLayout>(R.id.meter)
+        meter.removeAllViews()
+        val gap = (6 * resources.displayMetrics.density).toInt()
+        for (i in 0 until total) {
+            val bar = View(this)
+            if (allDone) {
+                bar.setBackgroundResource(R.drawable.bg_meter_ink)
+            } else if (i < done) {
+                bar.setBackgroundResource(R.drawable.bg_meter_on)
+            } else {
+                bar.setBackgroundResource(R.drawable.bg_meter_off)
+            }
+            val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            if (i > 0) params.marginStart = gap
+            meter.addView(bar, params)
+
+            // the bar that just filled grows in from the left
+            if (justTicked && i == done - 1) {
+                bar.pivotX = 0f
+                bar.scaleX = 0f
+                bar.animate().scaleX(1f).setDuration(400).start()
+            }
+        }
     }
 
     private fun priorityRank(priority: String): Int = when (priority.trim().lowercase()) {
@@ -328,6 +476,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (currentFilter != FilterMode.ALL) {
             refreshDisplayedTasks()
+        } else {
+            updateReadout()
         }
         pushToWidget()
 

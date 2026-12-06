@@ -8,13 +8,24 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <!-- colors for the widget -->
-    <color name="widget_background">#F5FFFFFF</color>
-    <color name="widget_pill_background">#1F6200EE</color>
-    <color name="widget_accent">#FF6200EE</color>
-    <color name="widget_text_primary">#FF212121</color>
-    <color name="widget_text_secondary">#FF757575</color>
-    <color name="widget_overdue">#FFC62828</color>
-    <color name="widget_priority_high">#FFC62828</color>
-    <color name="widget_priority_medium">#FFEF6C00</color>
-    <color name="widget_priority_low">#FF2E7D32</color>
+    <color name="widget_background">#FF141311</color>
+    <color name="widget_pill_background">#00000000</color>
+    <color name="widget_accent">#FFFF7A45</color>
+    <color name="widget_text_primary">#FFF4ECD8</color>
+    <color name="widget_text_secondary">#FFB9B1A0</color>
+    <color name="widget_overdue">#FFFF6B5B</color>
+    <color name="widget_priority_high">#FFFF7A45</color>
+    <color name="widget_priority_medium">#FFF4ECD8</color>
+    <color name="widget_priority_low">#FFB9B1A0</color>
+    <!-- redesign palette -->
+    <color name="paper">#FFE9E5DD</color>
+    <color name="ink">#FF141311</color>
+    <color name="signal">#FFF2541B</color>
+    <color name="signal_hot">#FFFF7A45</color>
+    <color name="cream">#FFF4ECD8</color>
+    <color name="panel">#FFF6F3EC</color>
+    <color name="track">#FFD6D1C6</color>
+    <color name="muted">#FF565049</color>
+    <color name="muted_light">#FFB9B1A0</color>
+    <color name="meter_off">#FF4A453D</color>
 </resources>
