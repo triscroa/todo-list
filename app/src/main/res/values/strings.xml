@@ -22,4 +22,10 @@
         <item quantity="one">%d task</item>
         <item quantity="other">%d tasks</item>
     </plurals>
+
+    <!-- task input / edit validation -->
+    <string name="error_empty_title">Please enter a task title</string>
+    <string name="error_title_too_long">Title must be 100 characters or fewer</string>
+    <string name="error_empty_due_date">Please enter a due date</string>
+    <string name="error_invalid_priority">Priority must be High, Medium, or Low</string>
 </resources>

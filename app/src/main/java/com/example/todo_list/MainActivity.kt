@@ -1,6 +1,7 @@
 package com.example.todo_list
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -22,19 +23,42 @@ class MainActivity : AppCompatActivity() {
     private enum class FilterMode { ALL, ACTIVE, COMPLETED }
     private enum class SortMode { DEFAULT, PRIORITY_HIGH_FIRST, DUE_DATE_ASC, COMPLETION }
 
+    private companion object {
+        const val KEY_DRAFT = "key_unsaved_task_draft"
+        const val KEY_FILTER = "key_filter_mode"
+        const val KEY_SORT = "key_sort_mode"
+    }
+
     private lateinit var taskAdapter: TaskAdapter
     private lateinit var rvTasks: RecyclerView
     private lateinit var tvEmptyState: TextView
     private lateinit var repository: TaskRepository
 
-    // keep master list in memory for instant filtering/sorting while room stores persistent state
     private val allTasks = mutableListOf<Task>()
     private var currentFilter = FilterMode.ALL
     private var currentSort = SortMode.DEFAULT
 
+    private var activeDraft: UnsavedTaskDraft? = null
+    private var activeDialog: AlertDialog? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        if (savedInstanceState != null) {
+            currentFilter = savedInstanceState.getString(KEY_FILTER)
+                ?.let { runCatching { FilterMode.valueOf(it) }.getOrNull() }
+                ?: FilterMode.ALL
+            currentSort = savedInstanceState.getString(KEY_SORT)
+                ?.let { runCatching { SortMode.valueOf(it) }.getOrNull() }
+                ?: SortMode.DEFAULT
+            activeDraft = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                savedInstanceState.getParcelable(KEY_DRAFT, UnsavedTaskDraft::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                savedInstanceState.getParcelable(KEY_DRAFT)
+            }
+        }
 
         rvTasks = findViewById(R.id.rvTasks)
         tvEmptyState = findViewById(R.id.tvEmptyState)
@@ -42,7 +66,6 @@ class MainActivity : AppCompatActivity() {
         val chipGroupFilter: ChipGroup = findViewById(R.id.chipGroupFilter)
         val btnSortTasks: MaterialButton = findViewById(R.id.btnSortTasks)
 
-        // guard database startup so initialization errors log cleanly instead of crashing
         try {
             val db = AppDatabase.getInstance(applicationContext)
             repository = TaskRepository(db.taskDao())
@@ -62,9 +85,102 @@ class MainActivity : AppCompatActivity() {
 
         loadTasksFromDatabase()
         handleWidgetIntent(intent)
+
+        activeDraft?.let { draft ->
+            restoreDraftDialog(draft)
+        }
     }
 
-    // load persisted tasks in background via lifecycleScope and push initial state to widget
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_FILTER, currentFilter.name)
+        outState.putString(KEY_SORT, currentSort.name)
+        activeDraft?.let { draft ->
+            outState.putParcelable(KEY_DRAFT, draft)
+            TaskLog.d("LifecycleDraft", "Saved unsaved draft (isEdit=${draft.isEditing})")
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        activeDialog?.dismiss()
+        activeDialog = null
+    }
+
+    private fun restoreDraftDialog(draft: UnsavedTaskDraft) {
+        val existing = if (draft.isEditing) {
+            allTasks.find { it.id == draft.editingTaskId }
+                ?: Task(
+                    id = draft.editingTaskId,
+                    title = draft.title,
+                    dueDate = draft.dueDate,
+                    priority = draft.priority,
+                    isCompleted = draft.editingTaskCompleted
+                )
+        } else {
+            null
+        }
+        launchTaskFormDialog(existingTask = existing, draft = draft)
+    }
+
+    private fun launchTaskFormDialog(existingTask: Task?, draft: UnsavedTaskDraft? = null) {
+        activeDialog?.dismiss()
+        activeDraft = draft ?: UnsavedTaskDraft(
+            isEditing = existingTask != null,
+            editingTaskId = existingTask?.id ?: 0,
+            editingTaskCompleted = existingTask?.isCompleted ?: false,
+            title = existingTask?.title ?: "",
+            dueDate = existingTask?.dueDate ?: "",
+            priority = existingTask?.priority ?: "Medium"
+        )
+
+        activeDialog = TaskDialogs.showAddOrEditDialog(
+            context = this,
+            existingTask = existingTask,
+            initialDraft = activeDraft,
+            onDraftChanged = { updatedDraft ->
+                activeDraft = updatedDraft
+            },
+            onSave = { task, isEdit ->
+                activeDraft = null
+                activeDialog = null
+                if (isEdit) {
+                    onTaskUpdated(task)
+                    Toast.makeText(this, "Task updated", Toast.LENGTH_SHORT).show()
+                } else {
+                    onTaskCreated(task)
+                    Toast.makeText(this, "Task added", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onCancel = {
+                activeDraft = null
+                activeDialog = null
+                Toast.makeText(this, "Changes discarded", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    private fun openTaskDetailView(task: Task) {
+        TaskDialogs.showTaskDetailDialog(
+            context = this,
+            task = task,
+            onEditClick = { targetTask ->
+                openEditTaskHook(targetTask)
+            },
+            onDeleteClick = { targetTask ->
+                val backup = allTasks.find { it.id == targetTask.id } ?: targetTask
+                allTasks.removeAll { it.id == targetTask.id }
+                refreshDisplayedTasks()
+                onTaskDeleted(targetTask, backup)
+                Snackbar.make(rvTasks, "Deleted \"${targetTask.title}\"", Snackbar.LENGTH_LONG)
+                    .setAction("Undo") {
+                        onTaskCreated(backup.copy(id = 0))
+                    }
+                    .show()
+            }
+        )
+    }
+
     private fun loadTasksFromDatabase() {
         lifecycleScope.launch {
             repository.loadTasks(seedIfEmpty = true)
@@ -156,7 +272,7 @@ class MainActivity : AppCompatActivity() {
                 onTaskCompletionToggled(task)
             },
             onTaskClicked = { task ->
-                openEditTaskHook(task)
+                openTaskDetailView(task)
             }
         )
         rvTasks.layoutManager = LinearLayoutManager(this)
@@ -341,12 +457,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openAddTaskHook() {
-        // TODO: Launch Add Task screen/dialog and pass resulting Task to onTaskCreated(task)
-        Toast.makeText(this, "Hook: Open Add Task UI", Toast.LENGTH_SHORT).show()
+        launchTaskFormDialog(existingTask = null)
     }
 
     private fun openEditTaskHook(task: Task) {
-        // TODO: Launch Edit Task screen/dialog with task and pass updated Task to onTaskUpdated(task)
-        Toast.makeText(this, "Hook: Edit \"${task.title}\"", Toast.LENGTH_SHORT).show()
+        launchTaskFormDialog(existingTask = task)
     }
 }
