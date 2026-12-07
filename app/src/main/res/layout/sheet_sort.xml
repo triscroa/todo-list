@@ -20,8 +20,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
         android:fontFamily="@font/intertight_extrabold"
-        android:text="Sort by"
-        android:textColor="@color/ink"
+        android:text="@string/sort_by"
+        android:textColor="@color/cream"
         android:textSize="26sp" />
 
     <LinearLayout
@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/dmmono_medium"
                 android:text="01"
-                android:textColor="@color/muted"
+                android:textColor="@color/muted_light"
                 android:textSize="13sp" />
 
             <View
@@ -61,8 +61,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/intertight_medium"
-                android:text="Default order"
-                android:textColor="@color/ink"
+                android:text="@string/sort_default"
+                android:textColor="@color/cream"
                 android:textSize="17sp" />
         </LinearLayout>
 
@@ -85,7 +85,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/dmmono_medium"
                 android:text="02"
-                android:textColor="@color/muted"
+                android:textColor="@color/muted_light"
                 android:textSize="13sp" />
 
             <View
@@ -98,8 +98,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/intertight_medium"
-                android:text="Priority"
-                android:textColor="@color/ink"
+                android:text="@string/sort_priority"
+                android:textColor="@color/cream"
                 android:textSize="17sp" />
         </LinearLayout>
     </LinearLayout>
@@ -128,7 +128,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/dmmono_medium"
                 android:text="03"
-                android:textColor="@color/muted"
+                android:textColor="@color/muted_light"
                 android:textSize="13sp" />
 
             <View
@@ -141,8 +141,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/intertight_medium"
-                android:text="Due date"
-                android:textColor="@color/ink"
+                android:text="@string/sort_due_date"
+                android:textColor="@color/cream"
                 android:textSize="17sp" />
         </LinearLayout>
 
@@ -165,7 +165,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/dmmono_medium"
                 android:text="04"
-                android:textColor="@color/muted"
+                android:textColor="@color/muted_light"
                 android:textSize="13sp" />
 
             <View
@@ -178,8 +178,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/intertight_medium"
-                android:text="To-do first"
-                android:textColor="@color/ink"
+                android:text="@string/sort_todo_first"
+                android:textColor="@color/cream"
                 android:textSize="17sp" />
         </LinearLayout>
     </LinearLayout>

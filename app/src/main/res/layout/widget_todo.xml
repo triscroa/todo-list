@@ -15,6 +15,13 @@
         android:paddingStart="4dp"
         android:paddingEnd="4dp">
 
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="10dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_widget_planet" />
+
         <LinearLayout
             android:id="@+id/widget_title_area"
             android:layout_width="0dp"

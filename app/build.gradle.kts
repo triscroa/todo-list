@@ -1,13 +1,13 @@
 plugins {
     alias(libs.plugins.android.application)
+    id("kotlin-parcelize")
+    // Match this version to the Kotlin version in gradle/libs.versions.toml
     id("com.google.devtools.ksp") version "2.3.4"
 }
 
 android {
     namespace = "com.example.todo_list"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.todo_list"
@@ -26,6 +26,7 @@ android {
             }
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

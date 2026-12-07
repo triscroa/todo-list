@@ -23,9 +23,12 @@
     <color name="signal">#FFF2541B</color>
     <color name="signal_hot">#FFFF7A45</color>
     <color name="cream">#FFF4ECD8</color>
-    <color name="panel">#FFF6F3EC</color>
-    <color name="track">#FFD6D1C6</color>
     <color name="muted">#FF565049</color>
     <color name="muted_light">#FFB9B1A0</color>
     <color name="meter_off">#FF4A453D</color>
+    <!-- main screen background -->
+    <color name="space">#FF141311</color>
+    <color name="space_panel">#FF1F1C18</color>
+    <color name="space_line">#FF3A3530</color>
+    <color name="star_warm">#FFE8C99B</color>
 </resources>

@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="28dp" android:height="28dp" android:viewportWidth="100" android:viewportHeight="100">
+    <!-- same ringed planet as the app, cropped tight for the widget header -->
+    <group android:translateX="-70" android:translateY="-70">
+        <group android:rotation="-20" android:pivotX="120" android:pivotY="120">
+            <path android:pathData="M74,120 A46,13 0 0,1 166,120" android:strokeWidth="5" android:strokeColor="#F4ECD8" android:fillColor="#00000000"/>
+        </group>
+        <path android:pathData="M120,120m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" android:fillColor="#F2541B"/>
+        <group android:rotation="-20" android:pivotX="120" android:pivotY="120">
+            <path android:pathData="M74,120 A46,13 0 0,0 166,120" android:strokeWidth="5" android:strokeColor="#F4ECD8" android:fillColor="#00000000"/>
+        </group>
+    </group>
+</vector>

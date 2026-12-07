@@ -7,8 +7,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 
 class TaskWidgetProvider : AppWidgetProvider() {
 
@@ -34,7 +37,10 @@ class TaskWidgetProvider : AppWidgetProvider() {
                 )
                 if (ids.isEmpty()) return
                 ids.forEach { id -> manager.updateAppWidget(id, buildViews(appContext, id)) }
-                manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
+                // only older phones load the rows through TaskWidgetService
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to refresh widgets", e)
             }
@@ -42,7 +48,8 @@ class TaskWidgetProvider : AppWidgetProvider() {
 
         private fun buildViews(context: Context, appWidgetId: Int): RemoteViews {
             val mode = TaskStore.getMode(context)
-            val count = WidgetTaskFilter.select(TaskStore.load(context), mode).size
+            val items = WidgetTaskFilter.select(TaskStore.load(context), mode)
+            val count = items.size
             val isToday = mode == WidgetMode.TODAY
             val views = RemoteViews(context.packageName, R.layout.widget_todo)
 
@@ -63,11 +70,18 @@ class TaskWidgetProvider : AppWidgetProvider() {
                 context.getString(if (isToday) R.string.widget_empty_today else R.string.widget_empty_week)
             )
 
-            val serviceIntent = Intent(context, TaskWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            // Android 12 and newer: put the rows straight into the widget.
+            // If the list comes from a service instead, newer Android holds back every
+            // update to the widget, so the count and buttons stop refreshing.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setRemoteAdapter(R.id.widget_list, buildTaskList(context, items))
+            } else {
+                val serviceIntent = Intent(context, TaskWidgetService::class.java).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                }
+                views.setRemoteAdapter(R.id.widget_list, serviceIntent)
             }
-            views.setRemoteAdapter(R.id.widget_list, serviceIntent)
             views.setEmptyView(R.id.widget_list, R.id.widget_empty)
             views.setOnClickPendingIntent(R.id.widget_title_area, openAppIntent(context, false))
             views.setOnClickPendingIntent(R.id.widget_add_button, openAppIntent(context, true))
@@ -83,6 +97,70 @@ class TaskWidgetProvider : AppWidgetProvider() {
             )
 
             return views
+        }
+
+        /**
+         * Makes the list of rows for the widget (Android 12 and newer).
+         *
+         * @param context any context
+         * @param items the tasks to show
+         * @return the rows, ready to put in the widget
+         */
+        @RequiresApi(Build.VERSION_CODES.S)
+        private fun buildTaskList(context: Context, items: List<WidgetItem>): RemoteViews.RemoteCollectionItems {
+            val builder = RemoteViews.RemoteCollectionItems.Builder()
+            builder.setHasStableIds(true)
+            builder.setViewTypeCount(1)
+            for (item in items) {
+                builder.addItem(item.task.id.toLong(), buildRow(context, item))
+            }
+            return builder.build()
+        }
+
+        /**
+         * Makes one row of the widget list: title, due date, priority and the tick circle.
+         * Used by buildTaskList and by TaskWidgetService on older phones.
+         *
+         * @param context any context
+         * @param item the task to show
+         * @return the row
+         */
+        fun buildRow(context: Context, item: WidgetItem): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_task_item)
+            val task = item.task
+
+            views.setTextViewText(R.id.widget_item_title, task.title)
+
+            val dueText = when {
+                task.dueDate.isBlank() -> context.getString(R.string.widget_no_due_date)
+                item.overdue -> context.getString(R.string.widget_overdue_format, task.dueDate)
+                else -> context.getString(R.string.widget_due_format, task.dueDate)
+            }
+            views.setTextViewText(R.id.widget_item_due, dueText)
+            views.setTextColor(
+                R.id.widget_item_due,
+                ContextCompat.getColor(
+                    context,
+                    if (item.overdue) R.color.widget_overdue else R.color.widget_text_secondary
+                )
+            )
+
+            views.setTextViewText(R.id.widget_item_priority, task.priority)
+            views.setTextColor(
+                R.id.widget_item_priority,
+                ContextCompat.getColor(context, priorityColor(task.priority))
+            )
+
+            val fillIn = Intent().putExtra(EXTRA_TASK_ID, task.id)
+            views.setOnClickFillInIntent(R.id.widget_item_check, fillIn)
+            return views
+        }
+
+        private fun priorityColor(priority: String): Int = when (priority.trim().lowercase()) {
+            "high" -> R.color.widget_priority_high
+            "medium" -> R.color.widget_priority_medium
+            "low" -> R.color.widget_priority_low
+            else -> R.color.widget_text_secondary
         }
 
         private fun openAppIntent(context: Context, addTask: Boolean): PendingIntent {
@@ -120,7 +198,9 @@ class TaskWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { id ->
             appWidgetManager.updateAppWidget(id, buildViews(context, id))
         }
-        appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.widget_list)
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {

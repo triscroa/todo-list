@@ -4,7 +4,7 @@ import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.OvershootInterpolator
+import android.view.animation.AnimationUtils
 import android.widget.CheckBox
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -32,7 +32,7 @@ class TaskAdapter(
         val task = tasks[position]
 
         holder.tvTitle.text = task.title
-        holder.tvDueDate.text = "Due ${task.dueDate}"
+        holder.tvDueDate.text = holder.itemView.context.getString(R.string.due_date, task.dueDate)
         holder.tvPriority.text = task.priority
         styleTag(holder.tvPriority, task.priority)
 
@@ -69,7 +69,12 @@ class TaskAdapter(
         notifyDataSetChanged()
     }
 
-    // colors the priority tag (High = orange, Medium = black, Low = outline)
+    /**
+     * Colours the priority tag. High = orange, Medium = black, Low = outline.
+     *
+     * @param tag the priority tag
+     * @param priority High, Medium or Low
+     */
     private fun styleTag(tag: TextView, priority: String) {
         if (priority == "High") {
             tag.setBackgroundResource(R.drawable.bg_tag_high)
@@ -83,23 +88,31 @@ class TaskAdapter(
         }
     }
 
-    // shrink the circle a bit, then let it bounce back to full size
+    /**
+     * Makes the tick circle bounce (res/anim/pop_check.xml).
+     *
+     * @param checkBox the circle that was tapped
+     */
     private fun popCheck(checkBox: View) {
-        checkBox.scaleX = 0.7f
-        checkBox.scaleY = 0.7f
-        checkBox.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(300)
-            .setInterpolator(OvershootInterpolator(3f))
-            .start()
+        if (!AnimationHelper.animationsOn(checkBox.context)) {
+            return
+        }
+        val pop = AnimationUtils.loadAnimation(checkBox.context, R.anim.pop_check)
+        checkBox.startAnimation(pop)
     }
 
+    /**
+     * Crosses out and greys the title when a task is done.
+     *
+     * @param tvTitle the task title
+     * @param isCompleted true if the task is done
+     */
     private fun toggleStrikeThrough(tvTitle: TextView, isCompleted: Boolean) {
-        tvTitle.setTextColor(tvTitle.context.getColor(if (isCompleted) R.color.muted else R.color.ink))
         if (isCompleted) {
+            tvTitle.setTextColor(tvTitle.context.getColor(R.color.muted))
             tvTitle.paintFlags = tvTitle.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
         } else {
+            tvTitle.setTextColor(tvTitle.context.getColor(R.color.ink))
             tvTitle.paintFlags = tvTitle.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
         }
     }

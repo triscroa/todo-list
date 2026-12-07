@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- background behind the stars: dark colour, a faint orange glow top right
+     and a faint cream glow bottom left -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape>
+            <solid android:color="@color/space" />
+        </shape>
+    </item>
+
+    <item>
+        <shape>
+            <gradient
+                android:centerX="0.9"
+                android:centerY="0.16"
+                android:endColor="#00F2541B"
+                android:gradientRadius="75%"
+                android:startColor="#12F2541B"
+                android:type="radial" />
+        </shape>
+    </item>
+
+    <item>
+        <shape>
+            <gradient
+                android:centerX="0.05"
+                android:centerY="0.88"
+                android:endColor="#00E8C99B"
+                android:gradientRadius="90%"
+                android:startColor="#09E8C99B"
+                android:type="radial" />
+        </shape>
+    </item>
+
+</layer-list>

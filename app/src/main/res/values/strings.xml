@@ -22,4 +22,34 @@
         <item quantity="one">%d task</item>
         <item quantity="other">%d tasks</item>
     </plurals>
-</resources>
+
+    <!-- task input / edit validation -->
+    <string name="error_empty_title">Please enter a task title</string>
+    <string name="error_title_too_long">Title must be 100 characters or fewer</string>
+    <string name="error_empty_due_date">Please enter a due date</string>
+    <string name="error_invalid_priority">Priority must be High, Medium, or Low</string>
+
+    <!-- main screen -->
+    <string name="task_to_go">task to go</string>
+    <string name="tasks_to_go">tasks to go</string>
+    <string name="all_clear">All clear</string>
+    <string name="done_count">%1$d of %2$d done</string>
+    <string name="empty_no_tasks">Nothing on the launch pad. Tap + to add a task.</string>
+    <string name="empty_no_completed">No landings yet. Tick a task off and it lands here.</string>
+    <string name="empty_none_active">All clear for launch. Tap + to add a task.</string>
+    <string name="delete">Delete</string>
+    <string name="my_tasks">My Tasks</string>
+    <string name="add_task">Add task</string>
+    <string name="due_date">Due %1$s</string>
+    <string name="filter_all">All</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_completed">Completed</string>
+
+    <!-- sort menu -->
+    <string name="sort">Sort</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_default">Default order</string>
+    <string name="sort_priority">Priority</string>
+    <string name="sort_due_date">Due date</string>
+    <string name="sort_todo_first">To-do first</string>
+</resources>

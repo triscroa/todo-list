@@ -1,8 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="240dp" android:height="240dp" android:viewportWidth="240" android:viewportHeight="240">
+    <!-- two orbit lines -->
     <path android:pathData="M120,120m-112,0a112,112 0,1 1,224 0a112,112 0,1 1,-224 0" android:strokeWidth="1.5" android:strokeColor="#4A453D" android:fillColor="#00000000"/>
     <path android:pathData="M120,120m-80,0a80,80 0,1 1,160 0a80,80 0,1 1,-160 0" android:strokeWidth="1.5" android:strokeColor="#4A453D" android:fillColor="#00000000"/>
-    <path android:pathData="M120,120m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" android:strokeWidth="1.5" android:strokeColor="#4A453D" android:fillColor="#00000000"/>
-    <path android:pathData="M120,120m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0" android:fillColor="#F2541B"/>
-    <path android:pathData="M181,69m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" android:fillColor="#FF7A45"/>
+    <!-- orange moon on the inner orbit, small cream moon on the outer one -->
+    <path android:pathData="M177,64m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" android:fillColor="#FF7A45"/>
     <path android:pathData="M42,176m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" android:fillColor="#F4ECD8"/>
 </vector>

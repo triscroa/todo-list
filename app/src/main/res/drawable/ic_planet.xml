@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="240dp" android:height="240dp" android:viewportWidth="240" android:viewportHeight="240">
+    <!-- back half of the ring, behind the planet -->
+    <group android:rotation="-20" android:pivotX="120" android:pivotY="120">
+        <path android:pathData="M74,120 A46,13 0 0,1 166,120" android:strokeWidth="4" android:strokeColor="#F4ECD8" android:fillColor="#00000000"/>
+    </group>
+    <!-- the planet -->
+    <path android:pathData="M120,120m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" android:fillColor="#F2541B"/>
+    <!-- front half of the ring, over the planet -->
+    <group android:rotation="-20" android:pivotX="120" android:pivotY="120">
+        <path android:pathData="M74,120 A46,13 0 0,0 166,120" android:strokeWidth="4" android:strokeColor="#F4ECD8" android:fillColor="#00000000"/>
+    </group>
+</vector>

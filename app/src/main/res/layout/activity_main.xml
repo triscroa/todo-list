@@ -5,9 +5,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_dots"
+    android:background="@color/space"
     android:fitsSystemWindows="true"
     tools:context=".MainActivity">
+
+    <!-- star background, see StarfieldView.kt -->
+    <com.example.todo_list.StarfieldView
+        android:id="@+id/starfield"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_space" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -20,8 +27,8 @@
             android:layout_marginStart="20dp"
             android:layout_marginTop="16dp"
             android:fontFamily="@font/intertight_extrabold"
-            android:text="My Tasks"
-            android:textColor="@color/ink"
+            android:text="@string/my_tasks"
+            android:textColor="@color/cream"
             android:textSize="34sp"
             app:layout_constraintEnd_toStartOf="@+id/btnSortTasks"
             app:layout_constraintStart_toStartOf="parent"
@@ -31,7 +38,7 @@
             android:id="@+id/btnSortTasks"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="20dp"
             android:background="@drawable/bg_sort"
             android:fontFamily="@font/intertight_medium"
@@ -39,9 +46,9 @@
             android:insetBottom="0dp"
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
-            android:text="Sort"
+            android:text="@string/sort"
             android:textAllCaps="false"
-            android:textColor="@color/ink"
+            android:textColor="@color/cream"
             android:textSize="15sp"
             app:backgroundTint="@null"
             app:layout_constraintBottom_toBottomOf="@+id/tvTitle"
@@ -71,59 +78,87 @@
                 android:src="@drawable/ic_orbit"
                 android:translationX="36dp" />
 
+            <!-- planet stays still, the orbit behind it spins -->
+            <ImageView
+                android:id="@+id/ivPlanet"
+                android:layout_width="140dp"
+                android:layout_height="140dp"
+                android:layout_gravity="end|top"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_planet"
+                android:translationX="36dp" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
                 android:orientation="vertical"
                 android:padding="20dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvLeftCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/doto_black"
-                    android:includeFontPadding="false"
-                    android:text="00"
-                    android:textColor="@color/signal_hot"
-                    android:textSize="72sp" />
-
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:orientation="vertical">
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvLeftLabel"
+                        android:id="@+id/tvLeftCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/intertight_medium"
-                        android:text="tasks to go"
-                        android:textColor="@color/cream"
-                        android:textSize="17sp" />
+                        android:fontFamily="@font/doto_black"
+                        android:includeFontPadding="false"
+                        android:text="00"
+                        android:textColor="@color/signal_hot"
+                        android:textSize="72sp"
+                        tools:text="03" />
 
-                    <TextView
-                        android:id="@+id/tvDoneLabel"
+                    <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0 of 0 done"
-                        android:textColor="@color/muted_light"
-                        android:textSize="15sp" />
+                        android:layout_marginStart="14dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvLeftLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/intertight_medium"
+                            android:text="@string/tasks_to_go"
+                            android:textColor="@color/cream"
+                            android:textSize="17sp" />
+
+                        <TextView
+                            android:id="@+id/tvDoneLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/muted_light"
+                            android:textSize="15sp"
+                            tools:text="2 of 5 done" />
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/meter"
-                android:layout_width="match_parent"
-                android:layout_height="10dp"
-                android:layout_marginTop="14dp"
-                android:orientation="horizontal" />
+                <!-- progress bars, the rocket sits at the end of the orange ones -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clipChildren="false">
+
+                    <LinearLayout
+                        android:id="@+id/meter"
+                        android:layout_width="match_parent"
+                        android:layout_height="10dp"
+                        android:layout_gravity="center_vertical"
+                        android:orientation="horizontal" />
+
+                    <ImageView
+                        android:id="@+id/ivRocket"
+                        android:layout_width="32dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center_vertical"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_rocket" />
+                </FrameLayout>
             </LinearLayout>
         </FrameLayout>
 
@@ -151,21 +186,21 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All" />
+                android:text="@string/filter_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipActive"
                 style="@style/Widget.Todolist.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Active" />
+                android:text="@string/filter_active" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipCompleted"
                 style="@style/Widget.Todolist.Chip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Completed" />
+                android:text="@string/filter_completed" />
         </com.google.android.material.chip.ChipGroup>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -192,8 +227,8 @@
             android:layout_marginEnd="32dp"
             android:fontFamily="@font/intertight_medium"
             android:gravity="center"
-            android:text="No tasks match this view."
-            android:textColor="@color/muted"
+            android:text="@string/empty_no_tasks"
+            android:textColor="@color/muted_light"
             android:textSize="16sp"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
@@ -207,7 +242,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="24dp"
-        android:contentDescription="Add Task"
+        android:contentDescription="@string/add_task"
         app:backgroundTint="@color/signal"
         app:fabCustomSize="72dp"
         app:maxImageSize="32dp"
